@@ -9,9 +9,6 @@ request, and `release.yml` publishes the released section as the GitHub Release 
 
 ## Unreleased
 
-- Add a const `borrowed` for `Cow<'a, str>` and `Cow<'a, [u8]>` with standard `Cow` storage, which
-  borrows a value for its own lifetime, not only `'static`, in a `const fn`.
-
 ## 0.1.3 (2026-11-18)
 
 - Add `BorrowedPolicy` for reference-sized, copyable borrows of any lifetime.

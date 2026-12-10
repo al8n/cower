@@ -150,14 +150,14 @@ pub const DEFAULT_ACCESS: () = {
   ));
 };
 
-// `borrowed` takes a borrow that is not `'static`, and is a `const fn`. The value is
-// borrowed, so suppressing its drop does not leak owned storage.
+// `from_ref` takes a borrow that is not `'static`, in a `const fn`, with standard `Cow` storage.
+// The value is borrowed, so suppressing its drop does not leak owned storage.
 #[cfg(any(feature = "std", feature = "alloc"))]
 pub const fn borrow_local<'a>(text: &'a str) -> &'a str {
-  let value: Cow<'a, str> = Cow::<str>::borrowed(text);
+  let value: Cow<'a, str> = Cow::<str>::from_ref(text);
   let read = match value.as_storage() {
     alloc::borrow::Cow::Borrowed(inner) => *inner,
-    alloc::borrow::Cow::Owned(_) => panic!("`borrowed` must borrow"),
+    alloc::borrow::Cow::Owned(_) => panic!("`from_ref` must borrow"),
   };
   let _ = core::mem::ManuallyDrop::new(value);
   read
@@ -165,10 +165,10 @@ pub const fn borrow_local<'a>(text: &'a str) -> &'a str {
 
 #[cfg(any(feature = "std", feature = "alloc"))]
 pub const fn borrow_local_bytes<'a>(bytes: &'a [u8]) -> &'a [u8] {
-  let value: Cow<'a, [u8]> = Cow::<[u8]>::borrowed(bytes);
+  let value: Cow<'a, [u8]> = Cow::<[u8]>::from_ref(bytes);
   let read = match value.as_storage() {
     alloc::borrow::Cow::Borrowed(inner) => *inner,
-    alloc::borrow::Cow::Owned(_) => panic!("`borrowed` must borrow"),
+    alloc::borrow::Cow::Owned(_) => panic!("`from_ref` must borrow"),
   };
   let _ = core::mem::ManuallyDrop::new(value);
   read
