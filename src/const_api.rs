@@ -85,6 +85,44 @@ where
   }
 }
 
+#[cfg(any(feature = "std", feature = "alloc"))]
+impl<'a, P: ?Sized> CowWithStorage<'a, str, P, std::borrow::Cow<'a, str>>
+where
+  str: ToOwned<P, Owned = std::string::String, Storage<'a> = std::borrow::Cow<'a, str>>,
+{
+  /// Borrows a string for its original lifetime, including in const contexts.
+  ///
+  /// It is [`Self::from_ref`] under the name of the non-const [`Cow::borrowed`], for a caller
+  /// that holds a non-static `&'a str` and needs a `const fn`.
+  ///
+  /// ```
+  /// use cower::Cow;
+  /// const fn wrap(text: &str) -> Cow<'_, str> {
+  ///     Cow::<str>::borrowed(text)
+  /// }
+  /// let owned = String::from("hello");
+  /// assert!(wrap(&owned).is_borrowed());
+  /// ```
+  #[inline]
+  pub const fn borrowed(value: &'a str) -> Self {
+    Self::from_ref(value)
+  }
+}
+
+#[cfg(any(feature = "std", feature = "alloc"))]
+impl<'a, P: ?Sized> CowWithStorage<'a, [u8], P, std::borrow::Cow<'a, [u8]>>
+where
+  [u8]: ToOwned<P, Owned = std::vec::Vec<u8>, Storage<'a> = std::borrow::Cow<'a, [u8]>>,
+{
+  /// Borrows bytes for their original lifetime, including in const contexts.
+  ///
+  /// It is [`Self::from_ref`] under the name of the non-const [`Cow::borrowed`].
+  #[inline]
+  pub const fn borrowed(value: &'a [u8]) -> Self {
+    Self::from_ref(value)
+  }
+}
+
 impl<T, P: ?Sized> CowWithStorage<'static, T, P, CowRepr<'static, T, P>>
 where
   T: ?Sized + ToOwned<P, Storage<'static> = CowRepr<'static, T, P>> + 'static,

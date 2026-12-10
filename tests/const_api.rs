@@ -150,6 +150,41 @@ pub const DEFAULT_ACCESS: () = {
   ));
 };
 
+// `borrowed` takes a borrow that is not `'static`, and is a `const fn`. The value is
+// borrowed, so suppressing its drop does not leak owned storage.
+#[cfg(any(feature = "std", feature = "alloc"))]
+pub const fn borrow_local<'a>(text: &'a str) -> &'a str {
+  let value: Cow<'a, str> = Cow::<str>::borrowed(text);
+  let read = match value.as_storage() {
+    alloc::borrow::Cow::Borrowed(inner) => *inner,
+    alloc::borrow::Cow::Owned(_) => panic!("`borrowed` must borrow"),
+  };
+  let _ = core::mem::ManuallyDrop::new(value);
+  read
+}
+
+#[cfg(any(feature = "std", feature = "alloc"))]
+pub const fn borrow_local_bytes<'a>(bytes: &'a [u8]) -> &'a [u8] {
+  let value: Cow<'a, [u8]> = Cow::<[u8]>::borrowed(bytes);
+  let read = match value.as_storage() {
+    alloc::borrow::Cow::Borrowed(inner) => *inner,
+    alloc::borrow::Cow::Owned(_) => panic!("`borrowed` must borrow"),
+  };
+  let _ = core::mem::ManuallyDrop::new(value);
+  read
+}
+
+#[cfg(any(feature = "std", feature = "alloc"))]
+pub const BORROWED_FROM_LOCAL: () = {
+  let local = *b"local \xc3\xa9";
+  let text = match core::str::from_utf8(&local) {
+    Ok(text) => text,
+    Err(_) => panic!("valid UTF-8"),
+  };
+  assert_text(borrow_local(text), "local \u{e9}");
+  assert_bytes(borrow_local_bytes(&local), b"local \xc3\xa9");
+};
+
 // Borrowing must not clone, allocate, or check inline capacity. Exercise every
 // built-in policy's constructor in a const context, including zero capacities.
 macro_rules! check_policy {
